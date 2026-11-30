@@ -1,61 +1,49 @@
 # DVD — Diretoria vs Diretoria
 
-Projeto reiniciado do zero: RPG investigativo 2D top-down em pixel art, ambientado no IFRN Campus Natal Central (CNAT).
+RPG investigativo 2D top-down (Godot 4.x, GDScript) ambientado no IFRN Campus Natal Central.
+Esta branch (`dev-reinicio`) contém **apenas as mecânicas**: não há mapa. O mapa de treino será
+feito pela equipe e plugado em `LevelBase` (veja `docs/ARCHITECTURE.md`).
 
-> **Estado atual:** fundação técnica 0.1. O cenário e os objetos atuais são blockout/protótipos; não representam a arte final nem um mapa aprovado do campus.
+## Abrir
+1. Godot 4.x Stable (validado com 4.4.1) → Importar `project.godot` → F5.
+2. Na tela inicial: *Novo jogo*. A fase carregada é a **bancada de testes** `scenes/levels/sandbox_mecanicas.tscn`
+   (tileset e props reais; serve só para exercitar as mecânicas, não é o mapa do jogo).
 
-## Visão do jogo
-
-O GDD descreve a jornada de um(a) calouro(a) que investiga um mistério próximo ao auditório central do CNAT junto com três outros calouros, um de cada diretoria. O jogador explora o campus, conversa com alunos e servidores, constrói relações, coleta informações e conecta evidências para entender o que está acontecendo.
-
-A experiência combina clima escolar leve e humor com mistério. A mecânica central é investigação, não combate: observar o cenário, interpretar relatos, conquistar confiança, perceber contradições e organizar pistas.
-
-## Tecnologias
-
-- Godot Engine **4.7.2 Stable**
-- GDScript
-- PC como plataforma inicial
-- Resolução lógica: 640×360 (janela de teste 1280×720)
-- Renderizador GL Compatibility
-
-## Abrir o projeto
-
-Siga `docs/START_HERE.md`. Instale a versão Standard do Godot 4.7.2 (GDScript) e importe `project.godot` pelo Project Manager.
-
-## Controles do protótipo
-
-| Ação | Teclas |
+## Controles
+| Tecla | Ação |
 |---|---|
-| Mover | WASD ou setas |
-| Interagir / fechar mensagem | E ou Enter |
-| Pausar | Esc |
+| WASD / setas | mover (8 direções) |
+| E | interagir / avançar diálogo |
+| X | pular diálogo (mantém efeitos; para nas escolhas) |
+| 1–9 | escolher opção de diálogo |
+| Esc | pausa |
+| ESPAÇO / E | (no atletismo) aperte repetidamente para correr |
+| I / J / C / P | inventário / missões / quadro de pistas / perfil |
 
-## Estrutura
+## Arte
+Tudo em `assets/` é pixel art original gerada por código (`tools/generate_assets.py`). Pipeline completo: `GODOT=/caminho/godot sh tools/build_all.sh`.
+Plano, auditoria e pendências: `ART_ASSET_PLAN.md`. Prévias: `docs/assets_preview.png`, `docs/sandbox_preview.png`, `docs/ui_screens.png`.
+Auditar assets sem uso: `python3 tools/audit_assets.py`.
 
-```text
-project.godot
-scenes/             Cenas do menu, jogo, jogador, HUD e objetos
-scripts/autoload/   Estado global
-scripts/game/       Orquestração da cena jogável
-scripts/player/     Controle do jogador
-scripts/ui/         Menu e HUD
-scripts/world/      Cenário provisório e objetos interativos
-data/               Dados estruturados de personagens
-assets/             Futuras artes, áudio e interface originais
-docs/               GDD operacional, decisões, status e roadmap
+## Minigame de atletismo
+No extremo direito do mapa há o portal **ATLETISMO**: interaja, confirme e corra os 100 m apertando ESPAÇO
+repetidamente. O tempo define as tampinhas (2 / 6 / 10). Detalhes em `docs/ATHLETICS_MINIGAME.md`.
+
+## Introdução (cadastro e criação do personagem)
+No menu: **"Testar: introdução (cadastro)"**. Tente passar na catraca, converse com o porteiro, cadastre-se na sala à direita e volte à catraca.
+Detalhes em `docs/ONBOARDING.md`.
+
+## Testes automáticos
 ```
+godot --headless --path . res://tests/smoke_test.tscn
+```
+Valida o conteúdo em JSON (referências cruzadas), a existência de toda a arte, a cobertura de caracteres da fonte e ~80 comportamentos (sistemas, diálogos, save/load,
+cena de jogo, colisão, interação, portão, loja). Retorna código 0 se tudo passou.
 
-## Documentos de referência
+## Documentação
+- `docs/ARCHITECTURE.md` — arquitetura e como plugar seu mapa
+- `docs/CONTENT_GUIDE.md` — como criar diálogos, itens, pistas, missões
+- `docs/DEVELOPMENT_STATUS.md` — o que existe, o que falta (mapeado ao GDD)
+- `docs/ROADMAP.md`, `CHANGELOG.md`
 
-- `docs/PROJECT_STATUS.md`: o que realmente existe e o que ainda não existe.
-- `docs/ROADMAP.md`: próximas etapas e critérios de conclusão.
-- `docs/DECISIONS.md`: decisões técnicas e visuais iniciais.
-- `docs/CHARACTERS.md` e `data/characters.json`: fichas recebidas transcritas, mantendo nomes provisórios e campos abertos.
-
-## Regra do reinício
-
-O README antigo permanece recuperável pelo histórico de commits do Git. **Nenhuma mecânica marcada como pronta no projeto antigo é considerada concluída nesta versão.** O desenvolvimento atual começa do zero; só será considerado implementado o que estiver no código atual e tiver sido testado.
-
-## Próximo marco
-
-Substituir o blockout geométrico por uma primeira área original em pixel art, feita com sprites e tilesets gerados e revisados especificamente para o jogo. O PNG antigo do mapa não é utilizado.
+Observação de exportação: inclua `*.json` em "Resources > Filters to export non-resource files" no preset de exportação.

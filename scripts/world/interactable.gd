@@ -1,51 +1,133 @@
 class_name Interactable
-extends Node2D
+extends Area2D
+## Base de tudo que o jogador pode interagir. Mostra contorno branco quando em foco (GDD 16.4).
+## Pode ter disponibilidade por período do dia (NPCs e locais que mudam de rotina).
 
-var object_id: String = "prototype_object"
-var display_name: String = "Objeto de teste"
-var description: String = "Conteúdo provisório para testar a interação."
-var interaction_kind: String = "inspect"
-var accent_color: Color = Color("d5a85d")
+@export var display_name: String = "Objeto"
+@export var prompt: String = "Interagir"
+@export var available_periods: Array[String] = []
+@export var require_flag: String = ""
+@export var debug_visual: bool = true
+@export var debug_color: Color = Color(0.4, 0.6, 0.9, 0.55)
+
+const INDICATOR_SHEETS := {"talk": "ind_talk", "look": "ind_look", "alert": "ind_alert", "lock": "ind_lock"}
+
+var focused: bool = false
+var _available: bool = true
+var _indicator: Sprite2D
+var _sparkle: Sprite2D
+var _t: float = 0.0
+var _ind_base: Vector2 = Vector2.ZERO
+## Força um indicador temporário (ex.: "alert" = exclamação) por cima do indicador normal.
+var indicator_override: String = ""
 
 
-func configure(
-	new_id: String,
-	new_title: String,
-	new_description: String,
-	new_kind: String,
-	new_color: Color
-) -> void:
-	object_id = new_id
-	display_name = new_title
-	description = new_description
-	interaction_kind = new_kind
-	accent_color = new_color
-	queue_redraw()
+func _init() -> void:
+    collision_layer = 4
+    collision_mask = 0
+    monitoring = false
 
 
 func _ready() -> void:
-	add_to_group("interactables")
+    _t = randf() * 10.0
+    EventBus.period_changed.connect(func(_p: String) -> void: _refresh_availability())
+    EventBus.flag_changed.connect(func(_f: String, _v: Variant) -> void: refresh_visuals())
+    _build_visuals()
+    _refresh_availability()
+
+
+## Sinais do GDD 7.1: balão sobre quem/o que tem interação e brilho em objetos investigáveis.
+func _build_visuals() -> void:
+    var rect := _shape_rect()
+    _ind_base = Vector2(rect.get_center().x, rect.position.y - 8.0)
+    _indicator = Sprite2D.new()
+    _indicator.hframes = 4
+    _indicator.z_index = 20
+    _indicator.visible = false
+    add_child(_indicator)
+    _sparkle = Sprite2D.new()
+    _sparkle.texture = Assets.fx("fx_sparkle")
+    _sparkle.hframes = 4
+    _sparkle.z_index = 19
+    _sparkle.visible = false
+    _sparkle.position = Vector2(rect.get_center().x + rect.size.x * 0.25, rect.position.y + rect.size.y * 0.3)
+    add_child(_sparkle)
+
+
+## Subclasses: "talk" | "look" | "alert" | "lock" | "" (nenhum).
+func _indicator_kind() -> String:
+    return ""
+
+
+func _wants_sparkle() -> bool:
+    return false
+
+
+func refresh_visuals() -> void:
+    if _indicator == null:
+        return
+    var kind := ""
+    if _available:
+        kind = indicator_override if indicator_override != "" else _indicator_kind()
+    if kind != "":
+        _indicator.texture = Assets.fx(INDICATOR_SHEETS[kind])
+    _indicator.visible = kind != "" and _indicator.texture != null
+    _sparkle.visible = _available and _wants_sparkle() and _sparkle.texture != null
+    set_process(_indicator.visible or _sparkle.visible)
+
+
+func _process(delta: float) -> void:
+    _t += delta
+    _indicator.frame = int(_t * 4.0) % 4
+    _indicator.position = _ind_base + Vector2(0, round(sin(_t * 3.0) * 1.5))
+    _sparkle.frame = int(_t * 5.0) % 4
+
+
+func _refresh_availability() -> void:
+    _available = available_periods.is_empty() or Clock.get_period() in available_periods
+    visible = _available
+    set_deferred("monitorable", _available)
+    refresh_visuals()
+
+
+func can_interact() -> bool:
+    if not _available:
+        return false
+    return require_flag == "" or GameState.has_flag(require_flag)
+
+
+func get_prompt() -> String:
+    return prompt
+
+
+func interact(_player: Node) -> void:
+    pass  # sobrescrever
+
+
+func set_focused(value: bool) -> void:
+    focused = value
+    queue_redraw()
+
+
+func _shape_rect() -> Rect2:
+    for child in get_children():
+        var cs := child as CollisionShape2D
+        if cs == null:
+            continue
+        if cs.shape is RectangleShape2D:
+            var size: Vector2 = cs.shape.size
+            return Rect2(cs.position - size / 2.0, size)
+        if cs.shape is CircleShape2D:
+            var r: float = cs.shape.radius
+            return Rect2(cs.position - Vector2(r, r), Vector2(r, r) * 2.0)
+    return Rect2(-8, -8, 16, 16)
 
 
 func _draw() -> void:
-	if interaction_kind == "npc":
-		_draw_test_npc()
-	else:
-		_draw_test_object()
-
-
-func _draw_test_npc() -> void:
-	draw_rect(Rect2(-10, 1, 20, 15), Color(0.0, 0.0, 0.0, 0.18))
-	draw_rect(Rect2(-6, -13, 12, 12), Color("49362d"))
-	draw_rect(Rect2(-5, -11, 10, 9), Color("d7a982"))
-	draw_rect(Rect2(-7, 0, 14, 15), accent_color)
-	draw_rect(Rect2(-8, 13, 6, 4), Color("29323c"))
-	draw_rect(Rect2(2, 13, 6, 4), Color("29323c"))
-
-
-func _draw_test_object() -> void:
-	draw_rect(Rect2(-9, -7, 18, 15), Color(0.0, 0.0, 0.0, 0.2))
-	draw_rect(Rect2(-8, -10, 16, 16), accent_color)
-	draw_rect(Rect2(-5, -7, 10, 2), Color("fff1ce"))
-	draw_rect(Rect2(-5, -2, 10, 2), Color("7f6950"))
-	draw_rect(Rect2(-5, 3, 7, 2), Color("7f6950"))
+    var rect := _shape_rect()
+    if debug_visual:
+        draw_rect(rect, debug_color)
+        draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, -3), display_name,
+            HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+    if focused:
+        draw_rect(rect.grow(1.0), Color.WHITE, false, 2.0)

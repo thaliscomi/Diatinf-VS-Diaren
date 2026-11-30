@@ -1,58 +1,71 @@
 extends Node
+## Estado global: modo de jogo, flags de história e reinício de partida.
 
-signal coins_changed(new_total: int)
-signal clue_discovered(clue_id: String)
-signal affinity_changed(character_id: String, new_value: int)
+enum Mode { MENU, EXPLORING, DIALOGUE, PAUSED, INSPECT, SHOP, MINIGAME, CUTSCENE }
 
-const STARTING_COINS: int = 12
+const PLAYER_DIRECTORATE := "DIATINF"  # PROVISÓRIO: inferido do título "Diatinf vs Diaren" e do GDD.
 
-var coins: int = STARTING_COINS
-var day_number: int = 1
-var minutes_of_day: int = 7 * 60
-var general_reputation: int = 0
-var discovered_clues: Array[String] = []
-var inventory: Array[Dictionary] = []
-var npc_affinity: Dictionary = {}
-
-
-func start_new_game() -> void:
-	coins = STARTING_COINS
-	day_number = 1
-	minutes_of_day = 7 * 60
-	general_reputation = 0
-	discovered_clues.clear()
-	inventory.clear()
-	npc_affinity.clear()
-	coins_changed.emit(coins)
+var mode: Mode = Mode.MENU
+var flags: Dictionary = {}
+var player_name: String = "Calouro"
+var current_level: String = ""
+var player_position: Vector2 = Vector2.ZERO
+var start_from_save: bool = false
+var session_started: bool = false
+## Se definido, o Game carrega esta fase em vez da padrão (uma única vez). Usado para testar áreas isoladas.
+var pending_level: String = ""
 
 
-func add_coins(amount: int) -> void:
-	if amount == 0:
-		return
-	coins = maxi(0, coins + amount)
-	coins_changed.emit(coins)
+func set_mode(new_mode: Mode) -> void:
+    if mode == new_mode:
+        return
+    mode = new_mode
+    get_tree().paused = (new_mode == Mode.PAUSED)
+    EventBus.mode_changed.emit(int(new_mode))
 
 
-func has_clue(clue_id: String) -> bool:
-	return discovered_clues.has(clue_id)
+func is_exploring() -> bool:
+    return mode == Mode.EXPLORING
 
 
-func discover_clue(clue_id: String) -> bool:
-	if clue_id.is_empty() or discovered_clues.has(clue_id):
-		return false
-	discovered_clues.append(clue_id)
-	clue_discovered.emit(clue_id)
-	return true
+func set_flag(flag: String, value: Variant = true) -> void:
+    if flags.get(flag) == value:
+        return
+    flags[flag] = value
+    EventBus.flag_changed.emit(flag, value)
 
 
-func get_affinity(character_id: String) -> int:
-	return int(npc_affinity.get(character_id, 0))
+func has_flag(flag: String) -> bool:
+    return bool(flags.get(flag, false))
 
 
-func change_affinity(character_id: String, amount: int) -> int:
-	if character_id.is_empty():
-		return 0
-	var updated_value: int = clampi(get_affinity(character_id) + amount, -100, 100)
-	npc_affinity[character_id] = updated_value
-	affinity_changed.emit(character_id, updated_value)
-	return updated_value
+func new_game() -> void:
+    flags = {}
+    player_name = "Calouro"
+    start_from_save = false
+    session_started = true
+    player_position = Vector2.ZERO
+    PlayerProfile.reset()
+    Inventory.reset()
+    Relations.reset()
+    Clues.reset()
+    Quests.reset()
+    Clock.reset()
+    StoryEvents.reset()
+    Dialogue.reset()
+    Quests.start_auto_quests()
+
+
+func serialize() -> Dictionary:
+    return {"flags": flags, "player_name": player_name, "level": current_level,
+        "player_position": [player_position.x, player_position.y]}
+
+
+func deserialize(d: Dictionary) -> void:
+    flags = d.get("flags", {})
+    player_name = str(d.get("player_name", "Calouro"))
+    current_level = str(d.get("level", ""))
+    var p: Array = d.get("player_position", [0, 0])
+    player_position = Vector2(float(p[0]), float(p[1]))
+    start_from_save = true
+    session_started = true

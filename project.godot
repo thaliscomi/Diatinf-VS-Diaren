@@ -1,5 +1,5 @@
 ; DVD — Diretoria vs Diretoria
-; Projeto reiniciado do zero. Requer Godot 4.7.2 Stable ou compatível.
+; Engine: Godot 4.x Stable (validado com 4.4.1)
 
 config_version=5
 
@@ -7,13 +7,30 @@ config_version=5
 
 config/name="DVD - Diretoria vs Diretoria"
 run/main_scene="res://scenes/main_menu.tscn"
-config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.png"
+config/features=PackedStringArray("4.4", "GL Compatibility")
 
 [autoload]
 
+EventBus="*res://scripts/autoload/event_bus.gd"
+Data="*res://scripts/autoload/data_db.gd"
 GameState="*res://scripts/autoload/game_state.gd"
+Rules="*res://scripts/autoload/rules.gd"
+PlayerProfile="*res://scripts/characters/player_profile.gd"
+Inventory="*res://scripts/autoload/inventory.gd"
+Relations="*res://scripts/autoload/relations.gd"
+Clues="*res://scripts/autoload/clue_board.gd"
+Quests="*res://scripts/autoload/quest_log.gd"
+Clock="*res://scripts/autoload/game_clock.gd"
+StoryEvents="*res://scripts/autoload/story_events.gd"
+SaveSystem="*res://scripts/autoload/save_system.gd"
+Dialogue="*res://scripts/autoload/dialogue_runner.gd"
+AthleticsManager="*res://scripts/systems/athletics_manager.gd"
 
 [display]
+
+mouse_cursor/custom_image="res://assets/ui/cursor.png"
+mouse_cursor/custom_image_hotspot=Vector2(1, 1)
 
 window/size/viewport_width=640
 window/size/viewport_height=360
@@ -21,6 +38,10 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"
+
+[gui]
+
+theme/custom="res://assets/ui/theme/dvd_theme.tres"
 
 [input]
 
@@ -42,22 +63,49 @@ move_right={
 }
 interact={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":69), Object(InputEventKey,"physical_keycode":4194309)]
+"events": [Object(InputEventKey,"physical_keycode":69)]
 }
 pause={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194305)]
 }
+dialogue_skip={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":88)]
+}
+race_tap={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventKey,"physical_keycode":69)]
+}
+menu_inventory={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":73)]
+}
+menu_quests={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":74)]
+}
+menu_clues={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":67)]
+}
+menu_profile={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":80)]
+}
+
+[layer_names]
+
+2d_physics/layer_1="mundo"
+2d_physics/layer_2="jogador"
+2d_physics/layer_3="reservado"
+2d_physics/layer_4="interagiveis"
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.07, 0.08, 0.13, 1)
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/default_filters/use_nearest_mipmap_filter=false
 textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true
-
-[physics]
-
-2d/default_gravity=980
